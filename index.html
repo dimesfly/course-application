@@ -279,7 +279,6 @@
 
         <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-[#EFEAE2]">
           <button id="btn-receipt-to-overview" type="button" class="px-4 py-2.5 rounded-xl border border-[#D8D2C9] text-xs sm:text-sm font-medium text-[#4B5563] hover:bg-[#FAF8F5] transition-colors">查看填報現況</button>
-          <button id="btn-new-application" type="button" class="px-4 py-2.5 rounded-xl border border-[#D8D2C9] text-xs sm:text-sm font-medium text-[#4B5563] hover:bg-[#FAF8F5] transition-colors">填寫下一班</button>
           <button id="btn-edit-submitted" type="button" class="px-5 py-2.5 rounded-xl bg-[#2F5D50] hover:bg-[#24493F] text-white text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5">
             <i data-lucide="pencil" class="w-4 h-4"></i>
             <span>修改申請表</span>
@@ -1664,15 +1663,6 @@
         if (!lastSubmittedRecord) return;
         loadRecordIntoForm(lastSubmittedRecord.className);
         showToast('已載入剛剛送出的內容，可直接修改後再次送出');
-      });
-
-      document.getElementById('btn-new-application').addEventListener('click', () => {
-        document.getElementById('submission-receipt-card').classList.add('hidden');
-        document.getElementById('teacher-apply-form').classList.remove('hidden');
-        document.getElementById('teacher-apply-form').reset();
-        setTimeslotRows([{ weekday: '一', timeslot: '' }]);
-        setCourseRows(['']);
-        toggleIntentSection('apply');
       });
 
       document.getElementById('btn-receipt-to-overview').addEventListener('click', () => {
