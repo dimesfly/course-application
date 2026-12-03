@@ -157,11 +157,12 @@
         <div id="form-closed-alert" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800 flex items-start gap-2.5">
           <i data-lucide="lock" class="w-5 h-5 shrink-0 mt-0.5 text-amber-600"></i>
           <div>
-            <p class="font-semibold">目前非開放填報期間</p>
-            <p class="text-xs mt-0.5">系統已由管理員設定為暫停填報，如需補登或調整請聯繫輔導室承辦人。</p>
+            <p id="form-closed-title" class="font-semibold">目前非開放填報期間</p>
+            <p id="form-closed-desc" class="text-xs mt-0.5">系統目前未開放填報，如需補登或調整請聯繫輔導室承辦人。</p>
           </div>
         </div>
 
+        <fieldset id="form-fields-fieldset" class="space-y-6">
         <!-- Step 1: Class & Teacher Info -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
@@ -258,6 +259,7 @@
             </button>
           </div>
         </div>
+        </fieldset>
       </form>
 
       <!-- Submission Receipt Card (顯示已送出及已填報內容，提供修改申請表) -->
@@ -921,9 +923,51 @@
         return `${rocYear}/${parts[1]}/${parts[2]}`;
       }
 
+      function getLocalTodayIso() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getSubmissionStatus() {
+        const cfg = state.config;
+        if (!cfg.isOpen) {
+          return {
+            allowed: false,
+            label: '目前暫停填報',
+            title: '目前暫停線上填報',
+            desc: '系統已由管理員設定為暫停填報，如需補登或調整請聯繫輔導室承辦人。'
+          };
+        }
+        const today = getLocalTodayIso();
+        if (cfg.openDate && today < cfg.openDate) {
+          return {
+            allowed: false,
+            label: '尚未開放填報',
+            title: '尚未到開放填報時間',
+            desc: `本次填報開放期間為 ${formatDisplayDate(cfg.openDate)} 至 ${formatDisplayDate(cfg.closeDate)}，請於開放期間內再行填報。`
+          };
+        }
+        if (cfg.closeDate && today > cfg.closeDate) {
+          return {
+            allowed: false,
+            label: '已超過填報期限',
+            title: '已超過填報截止日期',
+            desc: `本次填報已於 ${formatDisplayDate(cfg.closeDate)} 截止，如需補登或修改請聯繫輔導室承辦人。`
+          };
+        }
+        return {
+          allowed: true,
+          label: '開放填報中',
+          title: '',
+          desc: ''
+        };
+      }
+
       function isSubmissionAllowed() {
-        if (!state.config.isOpen) return false;
-        return true;
+        return getSubmissionStatus().allowed;
       }
 
       function switchView(view, targetAdminTab) {
@@ -983,15 +1027,25 @@
         document.getElementById('info-email').textContent = cfg.email;
 
         const statusPill = document.getElementById('info-status-pill');
-        const allowed = isSubmissionAllowed();
+        const subStatus = getSubmissionStatus();
+        const allowed = subStatus.allowed;
         statusPill.innerHTML = allowed
-          ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>開放填報中</span>'
-          : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>目前暫停填報</span>';
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>${escapeHtml(subStatus.label)}</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold"><span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>${escapeHtml(subStatus.label)}</span>`;
 
         document.getElementById('form-closed-alert').classList.toggle('hidden', allowed);
+        if (!allowed) {
+          document.getElementById('form-closed-title').textContent = subStatus.title;
+          document.getElementById('form-closed-desc').textContent = subStatus.desc;
+        }
+        const fieldset = document.getElementById('form-fields-fieldset');
+        fieldset.disabled = !allowed;
+        fieldset.classList.toggle('opacity-50', !allowed);
+        fieldset.classList.toggle('pointer-events-none', !allowed);
         document.getElementById('btn-submit-form').disabled = !allowed;
-        document.getElementById('btn-submit-form').classList.toggle('opacity-50', !allowed);
-        document.getElementById('btn-submit-form').classList.toggle('cursor-not-allowed', !allowed);
+        document.getElementById('btn-edit-submitted').disabled = !allowed;
+        document.getElementById('btn-edit-submitted').classList.toggle('opacity-50', !allowed);
+        document.getElementById('btn-edit-submitted').classList.toggle('pointer-events-none', !allowed);
       }
 
       function getCourseOptionsHtml() {
@@ -1125,9 +1179,11 @@
               <td class="py-2.5 px-3">${escapeHtml(r.ext)} ${escapeHtml(r.teacher)}</td>
               <td class="py-2.5 px-3">${badge}</td>
               <td class="py-2.5 px-3 text-right">
-                ${r.status !== 'pending'
-                  ? `<button type="button" data-overview-edit="${escapeHtml(r.className)}" class="px-2.5 py-1 rounded-lg bg-[#EBF3F0] hover:bg-[#DCEBE5] text-[#2F5D50] text-xs font-semibold">修改</button>`
-                  : `<button type="button" data-overview-fill="${escapeHtml(r.className)}" class="px-2.5 py-1 rounded-lg bg-[#F5F2EC] hover:bg-[#EAE4DB] text-[#4B5563] text-xs font-medium">填報</button>`}
+                ${!isSubmissionAllowed()
+                  ? '<span class="text-xs text-[#9CA3AF]">非填報期</span>'
+                  : (r.status !== 'pending'
+                      ? `<button type="button" data-overview-edit="${escapeHtml(r.className)}" class="px-2.5 py-1 rounded-lg bg-[#EBF3F0] hover:bg-[#DCEBE5] text-[#2F5D50] text-xs font-semibold">修改</button>`
+                      : `<button type="button" data-overview-fill="${escapeHtml(r.className)}" class="px-2.5 py-1 rounded-lg bg-[#F5F2EC] hover:bg-[#EAE4DB] text-[#4B5563] text-xs font-medium">填報</button>`)}
               </td>
             </tr>
           `;
@@ -1660,6 +1716,10 @@
       }
 
       document.getElementById('btn-edit-submitted').addEventListener('click', () => {
+        if (!isSubmissionAllowed()) {
+          showToast('目前非開放填報期間，無法修改申請表', 'error');
+          return;
+        }
         if (!lastSubmittedRecord) return;
         loadRecordIntoForm(lastSubmittedRecord.className);
         showToast('已載入剛剛送出的內容，可直接修改後再次送出');
