@@ -205,7 +205,7 @@
             <label class="flex items-center gap-3 p-3.5 rounded-xl border border-[#D8D2C9] cursor-pointer hover:bg-[#FAF8F5] transition-colors">
               <input type="radio" name="apply-intent" value="decline" class="w-4 h-4 accent-[#8C6239]" />
               <div>
-                <div class="text-sm font-semibold text-[#1F2421]">本學期暫不申請</div>
+                <div class="text-sm font-semibold text-[#1F2421]">暫不申請</div>
                 <div class="text-xs text-[#6B7280]">僅登錄班級確認狀態，無須選擇時段與課程</div>
               </div>
             </label>
@@ -234,6 +234,47 @@
               </button>
             </div>
             <div id="course-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <label class="block text-xs font-semibold text-[#374151]">希望的課程實施方式 *</label>
+            <div class="grid grid-cols-1 gap-2.5">
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="implementation-mode" value="一學期完成完整10單元" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">一學期完成完整10單元</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="implementation-mode" value="分上下學期完成（上下學期各5節，1個主題）" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">分上下學期完成（上下學期各5節，1個主題）</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="implementation-mode" value="單一學期主題式5單元 (只上一個學期5節)" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">單一學期主題式5單元 (只上一個學期5節)</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="implementation-mode" value="上下學期各10單元" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">上下學期各10單元（須申請 2 個 10 單元的課程）</span>
+              </label>
+            </div>
+            <p id="mode-two-10unit-hint" class="hidden text-xs text-[#2F5D50] bg-[#EBF3F0] px-3 py-2 rounded-lg">已選擇「上下學期各10單元」，請於上方「申請課程代碼」選填 2 門 10 單元的課程。</p>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <label class="block text-xs font-semibold text-[#374151]">本班希望於何時開始實施？ *</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="start-timing" value="上學期即可開始" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">上學期即可開始</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="start-timing" value="下學期較適合" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">下學期較適合</span>
+              </label>
+              <label class="flex items-center gap-3 p-3 rounded-xl border border-[#D8D2C9] bg-[#FAF8F5] cursor-pointer hover:bg-[#F3EFEA] transition-colors">
+                <input type="radio" name="start-timing" value="依得勝者教育協會安排" class="w-4 h-4 accent-[#2F5D50]" />
+                <span class="text-sm text-[#1F2421]">依得勝者教育協會安排</span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -1492,6 +1533,13 @@
               ? existingSub.courseCodes
               : (existingSub.courseCode ? existingSub.courseCode.split('、') : ['']);
             setCourseRows(codesToLoad);
+            document.querySelectorAll('input[name="implementation-mode"]').forEach(r => {
+              r.checked = r.value === (existingSub.implementationMode || '');
+            });
+            document.querySelectorAll('input[name="start-timing"]').forEach(r => {
+              r.checked = r.value === (existingSub.startTiming || '');
+            });
+            syncImplementationModeHint();
           }
           document.getElementById('input-notes').value = existingSub.notes || '';
           showToast(`已帶入 ${clsName} 班既有填報資料，修改後送出即可更新`);
@@ -1524,12 +1572,34 @@
         radio.addEventListener('change', (e) => toggleIntentSection(e.target.value));
       });
 
+      function syncImplementationModeHint() {
+        const checked = document.querySelector('input[name="implementation-mode"]:checked');
+        const isTwoTenUnit = checked && checked.value === '上下學期各10單元';
+        const hintEl = document.getElementById('mode-two-10unit-hint');
+        if (hintEl) hintEl.classList.toggle('hidden', !isTwoTenUnit);
+        return isTwoTenUnit;
+      }
+
+      document.querySelectorAll('input[name="implementation-mode"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+          const isTwoTenUnit = syncImplementationModeHint();
+          if (isTwoTenUnit) {
+            const currentRows = courseListEl.querySelectorAll('.course-row').length;
+            if (currentRows < 2) {
+              courseListEl.appendChild(createCourseRow(''));
+              syncCourseRemoveButtons();
+            }
+          }
+        });
+      });
+
       // Reset Form
       document.getElementById('btn-reset-form').addEventListener('click', () => {
         document.getElementById('teacher-apply-form').reset();
         setTimeslotRows([{ weekday: '一', timeslot: '' }]);
         setCourseRows(['']);
         toggleIntentSection('apply');
+        syncImplementationModeHint();
       });
 
       // Submit Form
@@ -1564,9 +1634,36 @@
           }
         });
 
+        const modeChecked = document.querySelector('input[name="implementation-mode"]:checked');
+        const timingChecked = document.querySelector('input[name="start-timing"]:checked');
+        const implementationMode = modeChecked ? modeChecked.value : '';
+        const startTiming = timingChecked ? timingChecked.value : '';
+
         if (intent === 'apply' && (collectedSlots.length === 0 || collectedCourses.length === 0)) {
           showToast('請至少填寫一個「實施時段」與「申請課程代碼」', 'error');
           return;
+        }
+        if (intent === 'apply' && !implementationMode) {
+          showToast('請選擇「希望的課程實施方式」', 'error');
+          return;
+        }
+        if (intent === 'apply' && !startTiming) {
+          showToast('請選擇「本班希望於何時開始實施？」', 'error');
+          return;
+        }
+        if (intent === 'apply' && implementationMode === '上下學期各10單元') {
+          if (collectedCourses.length !== 2) {
+            showToast('選擇「上下學期各10單元」須申請 2 個不同的 10 單元課程', 'error');
+            return;
+          }
+          const nonTenUnits = collectedCourses.filter(code => {
+            const cObj = state.courses.find(c => c.code === code);
+            return !cObj || !/10/.test(String(cObj.units || ''));
+          });
+          if (nonTenUnits.length > 0) {
+            showToast(`「上下學期各10單元」須選擇 10 單元課程（不符：${nonTenUnits.join('、')}）`, 'error');
+            return;
+          }
         }
 
         const weekdaySummary = collectedSlots.map(s => s.weekday).join('、');
@@ -1591,6 +1688,8 @@
           timeslot: intent === 'apply' ? timeslotSummary : '不申請',
           periodType: intent === 'apply' ? periodSummary : '-',
           courseCode: intent === 'apply' ? courseSummary : '-',
+          implementationMode: intent === 'apply' ? implementationMode : '-',
+          startTiming: intent === 'apply' ? startTiming : '-',
           teacher,
           ext,
           notes,
@@ -1640,7 +1739,7 @@
                   return `<div class="inline-flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white border border-[#E5DFD5] text-xs mr-1.5 mb-1"><span class="font-semibold text-[#1F2421]">星期${escapeHtml(s.weekday)} ${escapeHtml(s.timeslot)}</span><span class="text-[#6B7280]">｜原本課程：${escapeHtml(pLbl)}</span></div>`;
                 }).join('')
               : `星期${escapeHtml(record.weekday)} ${escapeHtml(record.timeslot)}`)
-          : '本學期暫不申請';
+          : '暫不申請';
 
         document.getElementById('receipt-body').innerHTML = `
           <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB]">
@@ -1653,7 +1752,7 @@
           </div>
           <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB]">
             <div class="text-xs text-[#6B7280] mb-1">申請意願</div>
-            <div class="font-semibold ${record.intent === 'apply' ? 'text-[#2F5D50]' : 'text-[#8C6239]'}">${record.intent === 'apply' ? '申請本學年得勝者課程' : '本學期暫不申請'}</div>
+            <div class="font-semibold ${record.intent === 'apply' ? 'text-[#2F5D50]' : 'text-[#8C6239]'}">${record.intent === 'apply' ? '申請本學年得勝者課程' : '暫不申請'}</div>
           </div>
           ${record.intent === 'apply' ? `
             <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB] sm:col-span-2">
@@ -1663,6 +1762,14 @@
             <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB] sm:col-span-2">
               <div class="text-xs text-[#6B7280] mb-1.5">申請課程代碼</div>
               <div class="flex flex-wrap">${coursesHtml}</div>
+            </div>
+            <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB]">
+              <div class="text-xs text-[#6B7280] mb-1">希望的課程實施方式</div>
+              <div class="font-semibold text-[#1F2421]">${record.implementationMode && record.implementationMode !== '-' ? escapeHtml(record.implementationMode) : '未填寫'}</div>
+            </div>
+            <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB]">
+              <div class="text-xs text-[#6B7280] mb-1">本班希望於何時開始實施？</div>
+              <div class="font-semibold text-[#1F2421]">${record.startTiming && record.startTiming !== '-' ? escapeHtml(record.startTiming) : '未填寫'}</div>
             </div>
           ` : ''}
           <div class="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#EAE4DB] ${record.intent === 'apply' ? '' : 'sm:col-span-2'}">
@@ -1699,6 +1806,13 @@
               ? lastSubmittedRecord.courseCodes
               : (lastSubmittedRecord.courseCode ? lastSubmittedRecord.courseCode.split('、') : ['']);
             setCourseRows(cList);
+            document.querySelectorAll('input[name="implementation-mode"]').forEach(r => {
+              r.checked = r.value === (lastSubmittedRecord.implementationMode || '');
+            });
+            document.querySelectorAll('input[name="start-timing"]').forEach(r => {
+              r.checked = r.value === (lastSubmittedRecord.startTiming || '');
+            });
+            syncImplementationModeHint();
           }
           document.getElementById('input-notes').value = lastSubmittedRecord.notes || '';
         }
@@ -1967,7 +2081,7 @@
 
       // Export CSV
       document.getElementById('btn-export-csv').addEventListener('click', () => {
-        const headers = ['學年度', '學期', '班別', '人數', '每週', '實施時段', '實施時段原本課程', '課程代碼', '教師姓名', '分機', '備註', '填報時間'];
+        const headers = ['學年度', '學期', '班別', '人數', '每週', '實施時段', '實施時段原本課程', '課程代碼', '希望的課程實施方式', '希望開始實施時間', '教師姓名', '分機', '備註', '填報時間'];
         const sorted = [...state.submissions].sort((a, b) => a.className.localeCompare(b.className, 'zh-Hant'));
         const rows = sorted.map(s => [
           state.config.academicYear,
@@ -1978,6 +2092,8 @@
           s.intent === 'apply' ? s.timeslot : '不申請',
           s.intent === 'apply' ? s.periodType : '-',
           s.intent === 'apply' ? s.courseCode : '-',
+          s.intent === 'apply' ? (s.implementationMode || '-') : '-',
+          s.intent === 'apply' ? (s.startTiming || '-') : '-',
           s.teacher,
           s.ext,
           (s.notes || '').replace(/"/g, '""'),
